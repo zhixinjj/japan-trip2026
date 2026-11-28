@@ -427,7 +427,7 @@
 お手数をおかけいたしますが、夕食・朝食のメニューをご対応いただくことは可能でしょうか。ご確認のほどよろしくお願いいたします。`;
 
     // ==========================================
-    // 2. 狀態管理 (安全讀寫 localStorage，相容沙盒)
+    // 2. 狀態管理 (安全讀寫 localStorage)
     // ==========================================
     function safeGetStorage(key, fallback) {
       try {
@@ -442,7 +442,7 @@
       try {
         localStorage.setItem(key, JSON.stringify(value));
       } catch (e) {
-        // 沙盒環境略過報錯
+        // 略過報錯
       }
     }
 
@@ -451,9 +451,9 @@
     let selectedSpotCategory = '全部';
     let countdownInterval = null;
 
-    let checklist = safeGetStorage('jp_trip_checklist_v5', DEFAULT_CHECKLIST);
-    let exchangeRate = parseFloat(safeGetStorage('jp_trip_rate_v5', 0.215)) || 0.215;
-    let expenses = safeGetStorage('jp_trip_expenses_v5', [
+    let checklist = safeGetStorage('jp_trip_checklist_v6', DEFAULT_CHECKLIST);
+    let exchangeRate = parseFloat(safeGetStorage('jp_trip_rate_v6', 0.215)) || 0.215;
+    let expenses = safeGetStorage('jp_trip_expenses_v6', [
       { id: 1, title: 'JR 3段車票總額 (3人)', jpy: 50790, cat: '交通' }
     ]);
 
@@ -470,7 +470,7 @@
       window._toastTimer = setTimeout(() => {
         toast.classList.remove('opacity-100');
         toast.classList.add('opacity-0');
-      }, 2600);
+      }, 2400);
     }
 
     function copyText(text, label = '內容') {
@@ -487,15 +487,6 @@
         showToast('複製失敗，請手動選取', '⚠️');
       }
       document.body.removeChild(textarea);
-    }
-
-    function exportUpdatedCode() {
-      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-      const updatedHtml = fullHtml.replace(
-        /const DEFAULT_CHECKLIST = \[[\s\S]*?\];/,
-        'const DEFAULT_CHECKLIST = ' + JSON.stringify(checklist, null, 2) + ';'
-      );
-      copyText(updatedHtml, '最新進度程式碼（請貼回 Google Sites 覆蓋）');
     }
 
     // ==========================================
@@ -940,49 +931,25 @@
               <h3 class="text-xs font-black text-blushTag bg-blush/70 inline-block px-3 py-1 rounded-full jp-border-thin">${cat}</h3>
               <div class="space-y-1.5">
                 ${checklist.filter(i => i.cat === cat).map(item => `
-                  <div class="flex items-start justify-between gap-2 p-2 rounded-xl hover:bg-cream transition">
-                    <label class="flex items-start gap-2.5 cursor-pointer select-none flex-1">
-                      <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleChecklist('${item.id}')"
-                        class="mt-0.5 w-4 h-4 accent-[#3B2B20] rounded cursor-pointer shrink-0" />
-                      <span class="text-xs font-bold leading-relaxed flex-1 ${item.checked ? 'line-through text-inkSoft' : 'text-ink'}">
-                        ${item.text}
-                      </span>
-                    </label>
-                    <button onclick="deleteChecklistItem('${item.id}')" title="刪除此項目"
-                      class="text-blushTag/75 hover:text-blushTag font-black text-xs px-1.5 py-0.5 rounded shrink-0">
-                      ✕
-                    </button>
-                  </div>
+                  <label class="flex items-start gap-2.5 p-2 rounded-xl hover:bg-cream cursor-pointer transition select-none">
+                    <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleChecklist('${item.id}')"
+                      class="mt-0.5 w-4 h-4 accent-[#3B2B20] rounded cursor-pointer shrink-0" />
+                    <span class="text-xs font-bold leading-relaxed flex-1 ${item.checked ? 'line-through text-inkSoft' : 'text-ink'}">
+                      ${item.text}
+                    </span>
+                  </label>
                 `).join('')}
               </div>
             </div>
           `).join('')}
-
-          <!-- Google Sites 同步儲存按鈕 -->
-          <div class="jp-card p-3.5 bg-creamDark/60 space-y-2">
-            <div class="text-xs font-bold text-inkSoft leading-relaxed">
-              💡 <strong>跨裝置永久儲存提示：</strong>若你使用 Google Sites 嵌入本手冊，勾選或新增項目後，可點下方按鈕複製「已包含最新勾選狀態」的程式碼貼回 Google Sites，全家打開都會同步看到最新進度！
-            </div>
-            <button onclick="exportUpdatedCode()"
-              class="w-full bg-mustard jp-pill py-2 rounded-xl text-xs font-black text-ink active:translate-y-0.5 transition">
-              💾 複製最新進度程式碼（供貼回 Google Sites）
-            </button>
-          </div>
         </div>
       `;
     }
 
     function toggleChecklist(id) {
       checklist = checklist.map(item => item.id === id ? { ...item, checked: !item.checked } : item);
-      safeSetStorage('jp_trip_checklist_v5', checklist);
+      safeSetStorage('jp_trip_checklist_v6', checklist);
       renderContent();
-    }
-
-    function deleteChecklistItem(id) {
-      checklist = checklist.filter(item => item.id !== id);
-      safeSetStorage('jp_trip_checklist_v5', checklist);
-      renderContent();
-      showToast('已刪除項目', '🗑️');
     }
 
     function addChecklistItem(e) {
@@ -996,7 +963,7 @@
         text: val,
         checked: false
       });
-      safeSetStorage('jp_trip_checklist_v5', checklist);
+      safeSetStorage('jp_trip_checklist_v6', checklist);
       input.value = '';
       renderContent();
       showToast('已加入清單', '✅');
@@ -1097,7 +1064,7 @@
       const r = parseFloat(val);
       if (r > 0) {
         exchangeRate = r;
-        safeSetStorage('jp_trip_rate_v5', r);
+        safeSetStorage('jp_trip_rate_v6', r);
         renderContent();
       }
     }
@@ -1127,14 +1094,14 @@
       const jpy = parseInt(document.getElementById('exp-jpy').value, 10);
       if (!title || isNaN(jpy) || jpy <= 0) return;
       expenses.unshift({ id: Date.now(), cat, title, jpy });
-      safeSetStorage('jp_trip_expenses_v5', expenses);
+      safeSetStorage('jp_trip_expenses_v6', expenses);
       renderContent();
       showToast('已新增一筆花費', '💴');
     }
 
     function deleteExpense(id) {
       expenses = expenses.filter(ex => ex.id !== id);
-      safeSetStorage('jp_trip_expenses_v5', expenses);
+      safeSetStorage('jp_trip_expenses_v6', expenses);
       renderContent();
     }
 
